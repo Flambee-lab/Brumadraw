@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inter:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="style.css?v=35" />
+    <link rel="stylesheet" href="style.css?v=41" />
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
   </head>
   <body>
@@ -66,8 +66,9 @@
       <canvas id="overlay"></canvas>
 
       <div class="top-actions">
+        <button id="input-mode" class="btn icon-btn" type="button" aria-pressed="false" data-i18n-aria="modeHands" aria-label="Manos">👆</button>
         <button id="lang" class="btn" type="button">EN</button>
-        <button id="help" class="btn icon-btn" type="button" data-i18n-aria="help" aria-label="Ayuda">?</button>
+        <button id="help" class="btn icon-btn" type="button" data-i18n-aria="help" data-i18n-tip="helpTip" aria-label="Ayuda">?</button>
       </div>
 
       <div class="hud">
@@ -75,17 +76,16 @@
         <div class="gesture" id="gesture" hidden></div>
       </div>
 
+      <div class="toolbar-slot">
       <div class="toolbar">
         <div class="swatches" id="swatches">
           <button class="swatch active" data-color="#ff2d55" style="--c:#ff2d55"></button>
           <button class="swatch" data-color="#ffcc00" style="--c:#ffcc00"></button>
-          <button class="swatch" data-color="#34c759" style="--c:#34c759"></button>
-          <button class="swatch" data-color="#0a84ff" style="--c:#0a84ff"></button>
           <button class="swatch" data-color="#af52de" style="--c:#af52de"></button>
-          <button class="swatch" data-color="#ffffff" style="--c:#ffffff" data-i18n-title="white" title="Blanco"></button>
-          <button class="swatch" data-color="#000000" style="--c:#000000" data-i18n-title="black" title="Negro"></button>
+          <button class="swatch" data-color="#ffffff" style="--c:#ffffff" data-i18n-aria="white" aria-label="Blanco"></button>
+          <button class="swatch" data-color="#000000" style="--c:#000000" data-i18n-aria="black" aria-label="Negro"></button>
           <div class="stroke-slot" id="color-slot">
-            <button class="swatch rainbow-swatch" id="color-toggle" type="button" data-i18n-title="pickColor" data-i18n-aria="pickColor" title="Elegir color" aria-label="Elegir color" aria-haspopup="true" aria-expanded="false" aria-controls="color-panel"></button>
+            <button class="swatch rainbow-swatch" id="color-toggle" type="button" data-i18n-aria="pickColor" aria-label="Elegir color" aria-haspopup="true" aria-expanded="false" aria-controls="color-panel"></button>
             <span class="stroke-more" aria-hidden="true">
               <svg viewBox="0 0 12 12" width="8" height="8">
                 <path d="M6 2.4v7.2M2.4 6h7.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -98,17 +98,17 @@
 
         <div class="brushes" id="brushes">
           <div class="stroke-slot" id="stroke-slot">
-            <button class="brush active" id="stroke-toggle" type="button" data-i18n-title="pencil" title="Lápiz" aria-haspopup="true" aria-expanded="false" aria-controls="stroke-menu">✏️</button>
+            <button class="brush active" id="stroke-toggle" type="button" data-i18n-aria="pencil" data-i18n-tip="pencilTip" aria-label="Lápiz" aria-haspopup="true" aria-expanded="false" aria-controls="stroke-menu">✏️</button>
             <span class="stroke-more" aria-hidden="true">
               <svg viewBox="0 0 12 12" width="8" height="8">
                 <path d="M6 2.4v7.2M2.4 6h7.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
               </svg>
             </span>
             <div class="stroke-menu" id="stroke-menu" role="menu" hidden>
-              <button class="stroke-opt active" type="button" role="menuitem" data-stroke="pencil" data-i18n-title="pencil" title="Lápiz">✏️</button>
-              <button class="stroke-opt" type="button" role="menuitem" data-stroke="crayon" data-i18n-title="crayon" title="Crayón">🖍️</button>
-              <button class="stroke-opt" type="button" role="menuitem" data-stroke="marker" data-i18n-title="marker" title="Fibrón">🖊️</button>
-              <button class="stroke-opt" type="button" role="menuitem" data-stroke="chalk" data-i18n-title="chalk" title="Tiza">
+              <button class="stroke-opt active" type="button" role="menuitem" data-stroke="pencil" data-i18n-aria="pencil" data-i18n-tip="pencilTip" aria-label="Lápiz">✏️</button>
+              <button class="stroke-opt" type="button" role="menuitem" data-stroke="crayon" data-i18n-aria="crayon" data-i18n-tip="crayonTip" aria-label="Crayón">🖍️</button>
+              <button class="stroke-opt" type="button" role="menuitem" data-stroke="marker" data-i18n-aria="marker" data-i18n-tip="markerTip" aria-label="Fibrón">🖊️</button>
+              <button class="stroke-opt" type="button" role="menuitem" data-stroke="chalk" data-i18n-aria="chalk" data-i18n-tip="chalkTip" aria-label="Tiza">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                   <path d="M7 17.5c2.4-.6 3.4-2.6 4.6-2.6 1.3 0 1.8 1.7 3.6 1 1.6-.6 2.4-2.8 4-1.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.2 3.4"/>
                 </svg>
@@ -116,37 +116,52 @@
             </div>
           </div>
           <div class="stroke-slot" id="emoji-slot">
-            <button class="brush" id="emoji-toggle" type="button" data-i18n-title="emojis" data-i18n-aria="emojis" title="Emojis" aria-label="Emojis" aria-haspopup="true" aria-expanded="false" aria-controls="emoji-panel">🌸</button>
+            <button class="brush" id="emoji-toggle" type="button" data-i18n-aria="emojis" data-i18n-tip="emojisTip" aria-label="Emojis" aria-haspopup="true" aria-expanded="false" aria-controls="emoji-panel">🌸</button>
             <span class="stroke-more" aria-hidden="true">
               <svg viewBox="0 0 12 12" width="8" height="8">
                 <path d="M6 2.4v7.2M2.4 6h7.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
               </svg>
             </span>
           </div>
-          <button class="brush" data-brush="live-cam" data-i18n-title="photoBrush" title="Foto">📸</button>
-          <div class="stroke-slot" id="photo-slot">
-            <button class="brush" id="photo-toggle" type="button" data-i18n-title="image" data-i18n-aria="image" title="Imagen" aria-label="Imagen">🖼️</button>
-          </div>
+          <button class="brush" data-brush="live-cam" data-i18n-aria="photoBrush" data-i18n-tip="photoBrushTip" aria-label="Foto">📸</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="uploads">
+          <button class="brush" id="photo-toggle" type="button" data-i18n-aria="upload" data-i18n-tip="uploadTip" aria-label="Subir imagen">📤</button>
         </div>
 
         <div class="divider"></div>
 
         <div class="size">
           <span data-i18n="sizeLabel">Tamaño</span>
-          <input type="range" id="size" min="2" max="60" value="8" />
+          <input type="range" id="size" min="2" max="60" value="8" data-i18n-aria="sizeTip" data-i18n-tip="sizeTip" aria-label="Grosor del trazo" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="tool-actions">
+          <button class="brush" id="eraser" type="button" data-i18n-aria="eraser" data-i18n-tip="eraserTip" aria-label="Goma">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M14.2 4.8 19.4 10l-8 8H8.2L4.6 14.4a1.6 1.6 0 0 1 0-2.3L12 4.8a1.6 1.6 0 0 1 2.2 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M9.2 13.2 13 9.4M8 18.6h11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="undo" class="btn icon-btn" type="button" data-i18n-aria="undoTip" data-i18n-tip="undoTip" aria-label="Deshace lo último" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 9h9.5a6.5 6.5 0 0 1 0 13H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="clear" class="btn all-btn" type="button" data-i18n="clearAll" data-i18n-aria="clearAllTip" data-i18n-tip="clearAllTip" aria-label="Borra todo el dibujo">Limpiar</button>
         </div>
 
       </div>
+      </div>
 
       <div class="corner-actions">
-        <button id="undo" class="btn icon-btn" type="button" data-i18n-aria="undo" data-i18n-title="undo" aria-label="Deshacer la última línea" title="Deshacer la última línea" disabled>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 9h9.5a6.5 6.5 0 0 1 0 13H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </button>
-        <button id="clear" class="btn" data-i18n="clear">Borrar</button>
-        <button id="save" class="btn" type="button" data-i18n="capture">Capturar foto</button>
+        <button id="save" class="btn" type="button" data-i18n="capture" data-i18n-tip="captureTip">Capturar foto</button>
       </div>
 
       <div class="hint">
@@ -188,6 +203,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-cpu@4.22.0/dist/tf-backend-cpu.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.22.0/dist/tf-backend-webgl.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/hand-pose-detection@2.0.1/dist/hand-pose-detection.min.js"></script>
-    <script src="app.js?v=50"></script>
+    <script src="app.js?v=54"></script>
   </body>
 </html>

@@ -145,6 +145,7 @@ resizeCanvases();
 // ---- Toolbar wiring --------------------------------------------------------
 
 swatches.addEventListener("click", (e) => {
+  if (brush.mode !== "line") return;
   if (e.target.closest("#color-toggle")) {
     toggleColorPanel();
     return;
@@ -228,7 +229,6 @@ function paintColorUi() {
 function useCustomColor(hex) {
   color = hex;
   swatches.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s === colorToggle));
-  colorToggle.title = hex.toUpperCase();
 }
 
 function applySwatch(el) {
@@ -325,14 +325,6 @@ brushes.addEventListener("click", async (e) => {
   const el = e.target.closest(".brush");
   if (!el) return;
 
-  if (el.id === "photo-toggle") {
-    closeStrokeMenu();
-    closeEmojiPanel();
-    closeColorPanel();
-    if (photoFile) photoFile.click();
-    return;
-  }
-
   if (el.id === "stroke-toggle") {
     closeEmojiPanel();
     toggleStrokeMenu();
@@ -374,18 +366,52 @@ brushes.addEventListener("click", async (e) => {
   }
 });
 
+if (photoToggle) {
+  photoToggle.addEventListener("click", () => {
+    closeStrokeMenu();
+    closeEmojiPanel();
+    closeColorPanel();
+    if (photoFile) photoFile.click();
+  });
+}
+
+const eraserBtn = document.getElementById("eraser");
+if (eraserBtn) {
+  eraserBtn.addEventListener("click", () => {
+    closeStrokeMenu();
+    closeEmojiPanel();
+    closeColorPanel();
+    setBrush({ mode: "erase", stamp: null, stampId: "erase" });
+    setActiveBrush(eraserBtn);
+  });
+}
+
 function setActiveBrush(el) {
   brushes.querySelectorAll(".brush").forEach((b) => b.classList.toggle("active", b === el));
+  const eraser = document.getElementById("eraser");
+  if (eraser) eraser.classList.toggle("active", eraser === el);
 }
 function setBrush(next) {
   brush = next;
+  syncToolAffordances();
+}
+
+function syncToolAffordances() {
+  const colorsOn = brush.mode === "line";
+  if (!swatches || !swatches.classList) return;
+  swatches.classList.toggle("is-idle", !colorsOn);
+  if (!colorsOn && colorPanel && !colorPanel.hidden) closeColorPanel();
 }
 
 function selectStroke(kind, el) {
   strokeKind = kind;
   setBrush({ mode: "line", stamp: null, stampId: kind });
   strokeToggle.innerHTML = el.innerHTML;
-  strokeToggle.title = el.title;
+  if (el.dataset.i18nTip) strokeToggle.dataset.i18nTip = el.dataset.i18nTip;
+  if (el.dataset.i18nAria) strokeToggle.dataset.i18nAria = el.dataset.i18nAria;
+  strokeToggle.dataset.tip = strokeToggle.dataset.i18nTip ? t(strokeToggle.dataset.i18nTip) : "";
+  const label = el.getAttribute && el.getAttribute("aria-label");
+  if (label) strokeToggle.setAttribute("aria-label", label);
   strokeMenu.querySelectorAll(".stroke-opt").forEach((b) => b.classList.toggle("active", b === el));
   setActiveBrush(strokeToggle);
   closeStrokeMenu();
@@ -1357,7 +1383,31 @@ function stampAt(x, y, velocity) {
 const sample = document.createElement("canvas");
 const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
 
+function eraseStroke(from, to) {
+  const same = from.x === to.x && from.y === to.y;
+  inkCtx.save();
+  inkCtx.globalCompositeOperation = "destination-out";
+  inkCtx.lineCap = "round";
+  inkCtx.lineJoin = "round";
+  inkCtx.strokeStyle = "#000";
+  inkCtx.lineWidth = Math.max(brushSize, 12);
+  inkCtx.beginPath();
+  inkCtx.moveTo(from.x, from.y);
+  inkCtx.lineTo(same ? to.x + 0.01 : to.x, to.y);
+  inkCtx.stroke();
+  inkCtx.restore();
+}
+
 function renderDrawPoint(point, vel, now, allowRejoin) {
+  if (brush.mode === "erase") {
+    if (!wasDrawing) pushUndo();
+    eraseStroke(lastStrokePt || point, point);
+    lastStrokePt = { x: point.x, y: point.y };
+    wasDrawing = true;
+    drawCursor(point.x, point.y, "rgba(255,255,255,0.95)", Math.max(brushSize, 14), false);
+    return;
+  }
+
   if (brush.mode === "live-cam") {
     captureLiveCamFrame();
     brush.stamp = liveCamCanvas;
@@ -1691,9 +1741,12 @@ function drawControlMark(lm, pose) {
 }
 
 let lang = "es";
+let inputMode = "hands";
 try {
   const saved = localStorage.getItem("dibujo-lang");
   if (saved === "en" || saved === "es") lang = saved;
+  const savedMode = localStorage.getItem("dibujo-input");
+  if (savedMode === "mouse" || savedMode === "hands") inputMode = savedMode;
 } catch (err) {}
 
 const copy = {
@@ -1714,8 +1767,30 @@ const copy = {
     hint: "☝🏻 dibujá · ✌🏻 pará · otra mano ✋🏻 subí o bajá",
     sizeLabel: "Tamaño",
     clear: "Borrar",
+    clearAll: "Limpiar",
     capture: "Capturar foto",
+    captureTip: "Guarda el dibujo como foto",
     undo: "Deshacer la última línea",
+    undoTip: "Deshace lo último",
+    eraser: "Goma",
+    eraserTip: "Borra lo que pases",
+    clearAllTip: "Borra todo el dibujo",
+    pencilTip: "Dibuja una línea",
+    crayonTip: "Trazo de crayón",
+    markerTip: "Trazo de fibrón",
+    chalkTip: "Trazo de tiza",
+    emojisTip: "Estampa un emoji",
+    photoBrushTip: "Estampa lo que ve la cámara",
+    uploadTip: "Subí una foto para dibujar encima",
+    sizeTip: "Grosor del trazo",
+    colorIdle: "El color va con el lápiz",
+    helpTip: "Ver los gestos",
+    modeHands: "Manos",
+    modeMouse: "Mouse",
+    modeHandsTip: "Manos. Tocá para usar solo el mouse.",
+    modeMouseTip: "Mouse. Tocá para usar solo las manos.",
+    hintMouse: "Clic y arrastrá para dibujar",
+    erasing: "🧽  borrando",
     white: "Blanco",
     black: "Negro",
     pickColor: "Elegir color",
@@ -1763,8 +1838,30 @@ const copy = {
     hint: "☝🏻 draw · ✌🏻 pause · other hand ✋🏻 up or down",
     sizeLabel: "Size",
     clear: "Clear",
+    clearAll: "Clear",
     capture: "Capture photo",
+    captureTip: "Save the drawing as a photo",
     undo: "Undo the last line",
+    undoTip: "Undo the last thing",
+    eraser: "Eraser",
+    eraserTip: "Erase where you pass",
+    clearAllTip: "Erase the whole drawing",
+    pencilTip: "Draw a line",
+    crayonTip: "Crayon stroke",
+    markerTip: "Marker stroke",
+    chalkTip: "Chalk stroke",
+    emojisTip: "Stamp an emoji",
+    photoBrushTip: "Stamp what the camera sees",
+    uploadTip: "Upload a photo to draw on",
+    sizeTip: "Stroke thickness",
+    colorIdle: "Color follows the pencil",
+    helpTip: "See the gestures",
+    modeHands: "Hands",
+    modeMouse: "Mouse",
+    modeHandsTip: "Hands. Tap to use only the mouse.",
+    modeMouseTip: "Mouse. Tap to use only your hands.",
+    hintMouse: "Click and drag to draw",
+    erasing: "🧽  erasing",
     white: "White",
     black: "Black",
     pickColor: "Pick a color",
@@ -1810,7 +1907,11 @@ function applyLanguage() {
     el.textContent = t(el.dataset.i18n);
   });
   document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    if (el.dataset.i18nTip) return;
     el.title = t(el.dataset.i18nTitle);
+  });
+  document.querySelectorAll("[data-i18n-tip]").forEach((el) => {
+    el.dataset.tip = t(el.dataset.i18nTip);
   });
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
     el.setAttribute("aria-label", t(el.dataset.i18nAria));
@@ -1821,11 +1922,53 @@ function applyLanguage() {
   const langBtn = document.getElementById("lang");
   if (langBtn) {
     langBtn.textContent = lang === "es" ? "EN" : "ES";
-    langBtn.title = lang === "es" ? "English" : "Español";
-    langBtn.setAttribute("aria-label", langBtn.title);
+    langBtn.dataset.tip = lang === "es" ? "English" : "Español";
+    langBtn.setAttribute("aria-label", langBtn.dataset.tip);
+    langBtn.removeAttribute("title");
   }
+  applyInputMode();
   const permitEl = document.getElementById("permit");
   if (permitEl && !permitEl.hidden) permitEl.textContent = t("permit");
+}
+
+function applyInputMode() {
+  const btn = document.getElementById("input-mode");
+  const hands = inputMode === "hands";
+  if (btn) {
+    btn.classList.toggle("on", !hands);
+    btn.textContent = hands ? "👆" : "🖱️";
+    btn.setAttribute("aria-pressed", hands ? "false" : "true");
+    btn.setAttribute("aria-label", t(hands ? "modeHands" : "modeMouse"));
+    btn.dataset.tip = t(hands ? "modeHandsTip" : "modeMouseTip");
+  }
+  if (!document.querySelector) return;
+  const hint = document.querySelector(".hint [data-i18n]");
+  if (hint) {
+    hint.dataset.i18n = hands ? "hint" : "hintMouse";
+    hint.textContent = t(hands ? "hint" : "hintMouse");
+  }
+  const stage = document.querySelector(".stage");
+  if (stage && stage.classList) stage.classList.toggle("mouse-mode", !hands);
+  if (!hands) setGesture("");
+}
+
+function setInputMode(next) {
+  if (next !== "hands" && next !== "mouse") return;
+  if (next === inputMode) return;
+  if (mouseDrawing) endMouseDraw();
+  if (wasDrawing) {
+    commitPencilTail(performance.now());
+    wasDrawing = false;
+    lastStrokePt = null;
+    curveFrom = null;
+    tipFilter = null;
+  }
+  releaseControl();
+  inputMode = next;
+  try {
+    localStorage.setItem("dibujo-input", inputMode);
+  } catch (err) {}
+  applyInputMode();
 }
 
 function setGesture(text) {
@@ -1840,7 +1983,9 @@ function setGesture(text) {
 }
 
 function describeGesture(gesture, pose) {
-  const drawLabel = brush.mode === "line"
+  const drawLabel = brush.mode === "erase"
+    ? t("erasing")
+    : brush.mode === "line"
     ? {
         pencil: t("drawing"),
         crayon: t("crayonDraw"),
@@ -1871,9 +2016,20 @@ function onResults(results) {
   const dt = Math.max(1, now - (lastTimestamp || now));
   lastTimestamp = now;
 
-  if (mouseDrawing && mousePoint) {
-    drawCursor(mousePoint.x, mousePoint.y, pointerPink, brushSize, true);
-    paintPencilTail(overlayCtx, 0);
+  if (inputMode === "mouse") {
+    if (mouseDrawing && mousePoint) {
+      const erasing = brush.mode === "erase";
+      drawCursor(
+        mousePoint.x,
+        mousePoint.y,
+        erasing ? "rgba(255,255,255,0.95)" : pointerPink,
+        erasing ? Math.max(brushSize, 14) : brushSize,
+        !erasing
+      );
+      if (!erasing) paintPencilTail(overlayCtx, 0);
+    } else {
+      setGesture("");
+    }
     return;
   }
 
@@ -1985,6 +2141,7 @@ function endMouseDraw() {
 
 document.addEventListener("pointerdown", (event) => {
   if (!studioOpen) return;
+  if (inputMode !== "mouse") return;
   if (event.button !== 0 || pointerHitsUi(event)) return;
   if (!emojiPanel.hidden || !colorPanel.hidden || !strokeMenu.hidden) return;
   if (wasDrawing) {
@@ -2193,6 +2350,12 @@ if (introEl && introStart && !introEl.hidden) {
 
 const helpBtn = document.getElementById("help");
 const langBtn = document.getElementById("lang");
+const inputModeBtn = document.getElementById("input-mode");
+if (inputModeBtn) {
+  inputModeBtn.addEventListener("click", () => {
+    setInputMode(inputMode === "hands" ? "mouse" : "hands");
+  });
+}
 if (document.querySelectorAll) {
   if (helpBtn && introEl) {
     helpBtn.addEventListener("click", () => {
